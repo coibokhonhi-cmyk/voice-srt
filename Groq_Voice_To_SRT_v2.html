@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>Groq Whisper — Tạo Phụ Đề SRT (Bản Sửa Lỗi Mobile)</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --card: #141720;
+    --border: #262b38;
+    --gold: #eab308;
+    --gold-light: #fde047;
+    --red: #dc2626;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --green: #22c55e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 14px 12px 44px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .header {
+    text-align: center;
+    padding: 8px 0 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+  .header p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  label.lbl {
+    font: 700 12px system-ui;
+    color: var(--gold-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  input[type="password"], input[type="text"] {
+    width: 100%;
+    background: #090b0f;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: #fff;
+    padding: 10px;
+    font: 600 13px ui-monospace, monospace;
+    outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--gold); }
+  .key-row { display: flex; gap: 6px; }
+  .key-row button {
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #1e2433;
+    color: var(--muted);
+    font: 700 12px system-ui;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .file-btn {
+    width: 100%;
+    padding: 13px 10px;
+    border-radius: 9px;
+    border: 1.5px dashed rgba(234, 179, 8, 0.55);
+    background: rgba(234, 179, 8, 0.06);
+    color: var(--gold-light);
+    font: 700 13px system-ui;
+    cursor: pointer;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  audio { width: 100%; height: 38px; border-radius: 8px; outline: none; }
+  .preview-sub {
+    background: #050608;
+    border: 1px solid #2e3446;
+    border-radius: 9px;
+    padding: 12px 10px;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font: 700 15px/1.4 system-ui;
+    color: var(--gold-light);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #0e1117;
+    padding: 8px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .ctrl-box select {
+    background: #1a1f2c;
+    color: #fff;
+    border: 1px solid #333b4f;
+    border-radius: 6px;
+    padding: 6px 7px;
+    font: 700 12px system-ui;
+    outline: none;
+    width: 100%;
+  }
+  .btn-main {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--gold-light);
+    background: linear-gradient(180deg, #dc2626, #7f1d1d);
+    color: #fff;
+    font: 800 14px system-ui;
+    cursor: pointer;
+  }
+  .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+  .status {
+    padding: 10px;
+    border-radius: 8px;
+    font: 600 12.5px/1.45 system-ui;
+    text-align: center;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    word-break: break-word;
+  }
+  .status.ok { color: #4ade80; border-color: #16a34a; background: rgba(34,197,94,0.08); }
+  .status.err { color: #f87171; border-color: #dc2626; background: rgba(239,68,68,0.1); }
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    background: #090b0f;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: #fff;
+    padding: 10px;
+    font: 500 12px/1.5 ui-monospace, monospace;
+    resize: vertical;
+    outline: none;
+  }
+  .actions-out { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-sub {
+    padding: 11px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    background: #1c212e;
+    color: var(--gold-light);
+    font: 700 12.5px system-ui;
+    cursor: pointer;
+    text-align: center;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>⚡ GROQ VOICE → SRT PRO</h1>
+    <p>Bản sửa lỗi trình duyệt điện thoại — tự sửa gsk_ & chống treo</p>
+  </div>
+
+  <div class="card">
+    <label class="lbl">
+      <span>🔑 Mã Groq API Key:</span>
+      <span id="key-saved-badge" style="color:var(--green);font-size:11px"></span>
+    </label>
+    <div class="key-row">
+      <input type="text" id="api-key" placeholder="gsk_..." autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <button type="button" id="btn-clear-key">Xóa</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <input type="file" id="audio-file" accept="audio/*,video/*" class="hidden">
+    <button class="file-btn" id="btn-pick-audio">📂 Chọn file Voice (.mp3 / .wav / .m4a)</button>
+    <audio id="player" controls class="hidden"></audio>
+    <div class="preview-sub hidden" id="live-sub-box">Phụ đề chạy khớp theo tiếng sẽ hiện ở đây...</div>
+
+    <div class="grid-2">
+      <div class="ctrl-box">
+        <span>Ngôn ngữ giọng đọc:</span>
+        <select id="lang-sel">
+          <option value="en" selected>Tiếng Anh (English)</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="zh">Tiếng Trung (中文)</option>
+          <option value="">Tự động</option>
+        </select>
+      </div>
+      <div class="ctrl-box">
+        <span>Mô hình Whisper:</span>
+        <select id="model-sel">
+          <option value="whisper-large-v3-turbo" selected>Large v3 Turbo (Nhanh)</option>
+          <option value="whisper-large-v3">Large v3 (Chuẩn nhất)</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-main" id="btn-run">⚡ TẠO PHỤ ĐỀ .SRT NGAY</button>
+  </div>
+
+  <div class="status" id="status-box">Sẵn sàng. Dán API Key và chọn file âm thanh ở trên.</div>
+
+  <div class="card hidden" id="result-card">
+    <label class="lbl">
+      <span>Kết quả phụ đề (.SRT):</span>
+      <span id="sub-count" style="color:var(--green)">0 câu</span>
+    </label>
+    <textarea id="srt-output"></textarea>
+
+    <div class="actions-out">
+      <button class="btn-sub" id="btn-dl-srt">💾 Tải file .SRT</button>
+      <button class="btn-sub" id="btn-copy-srt">📋 Copy toàn bộ SRT</button>
+      <button class="btn-sub" id="btn-copy-times" style="grid-column:1/-1">⏱ Copy cột mốc thời gian</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let currentFile = null;
+let audioUrl = null;
+let parsedSubs = [];
+
+function safeGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function normalizeKey(raw) {
+  let k = (raw || '').trim().replace(/\s+/g, '');
+  if (/^gsk_/i.test(k)) k = 'gsk_' + k.slice(4);
+  return k;
+}
+
+const savedKey = safeGet('groq_api_key_v1');
+if (savedKey) {
+  $('#api-key').value = normalizeKey(savedKey);
+  $('#key-saved-badge').textContent = '✓ Đã lưu';
+}
+
+$('#api-key').addEventListener('input', e => {
+  const val = normalizeKey(e.target.value);
+  safeSet('groq_api_key_v1', val);
+  $('#key-saved-badge').textContent = val.startsWith('gsk_') ? '✓ Hợp lệ' : '';
+});
+
+$('#btn-clear-key').onclick = () => {
+  $('#api-key').value = '';
+  safeSet('groq_api_key_v1', '');
+  $('#key-saved-badge').textContent = '';
+};
+
+$('#btn-pick-audio').onclick = () => $('#audio-file').click();
+$('#audio-file').onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (f.size > 25 * 1024 * 1024) {
+    return setStatus('⚠️ File lớn hơn 25MB (giới hạn Groq). Hãy nén sang .mp3 trước!', 'err');
+  }
+  currentFile = f;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(f);
+  const player = $('#player');
+  player.src = audioUrl;
+  player.classList.remove('hidden');
+  $('#live-sub-box').classList.remove('hidden');
+  $('#btn-pick-audio').textContent = `🎙️ ${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`;
+  setStatus('Đã nạp file. Bấm nút đỏ bên trên để chạy.', 'ok');
+};
+
+function setStatus(msg, type = '') {
+  const box = $('#status-box');
+  box.textContent = msg;
+  box.className = 'status' + (type ? ' ' + type : '');
+}
+
+function formatSrtTime(sec) {
+  sec = Math.max(0, Number(sec) || 0);
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  const ms = Math.round((sec - Math.floor(sec)) * 1000);
+  const pad = (n, z = 2) => String(n).padStart(z, '0');
+  return `${pad(h)}:${pad(m)}:${pad(s)},${pad(ms, 3)}`;
+}
+
+function formatShortTime(sec) {
+  sec = Math.max(0, Number(sec) || 0);
+  const m = Math.floor(sec / 60);
+  const s = (sec - m * 60).toFixed(1);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+$('#player').addEventListener('timeupdate', () => {
+  if (!parsedSubs.length) return;
+  const t = $('#player').currentTime;
+  const cur = parsedSubs.find(s => t >= s.start && t <= s.end + 0.15);
+  $('#live-sub-box').textContent = cur ? cur.text : '...';
+});
+
+$('#btn-run').onclick = async () => {
+  const apiKey = normalizeKey($('#api-key').value);
+  $('#api-key').value = apiKey;
+  if (!apiKey) return setStatus('⚠️ Vui lòng dán mã Groq API Key (gsk_...) vào ô trên!', 'err');
+  if (!currentFile) return setStatus('⚠️ Vui lòng chọn file âm thanh trước!', 'err');
+
+  const btn = $('#btn-run');
+  btn.disabled = true;
+  const t0 = performance.now();
+  setStatus('⏳ Đang gửi âm thanh lên Groq Whisper... (chờ 3–5 giây)', '');
+
+  try {
+    const formData = new FormData();
+    formData.append('file', currentFile);
+    formData.append('model', $('#model-sel').value);
+    formData.append('response_format', 'verbose_json');
+    const lang = $('#lang-sel').value;
+    if (lang) formData.append('language', lang);
+
+    const resp = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + apiKey },
+      body: formData
+    });
+
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error((data.error && data.error.message) || ('HTTP ' + resp.status));
+    }
+
+    const segments = data.segments || [];
+    if (!segments.length && data.text) {
+      parsedSubs = [{ start: 0, end: data.duration || 5, text: data.text.trim() }];
+    } else {
+      parsedSubs = segments.map(seg => ({
+        start: seg.start,
+        end: seg.end,
+        text: (seg.text || '').trim()
+      })).filter(x => x.text);
+    }
+
+    const srtText = parsedSubs.map((item, i) =>
+      `${i + 1}\n${formatSrtTime(item.start)} --> ${formatSrtTime(item.end)}\n${item.text}`
+    ).join('\n\n');
+
+    $('#srt-output').value = srtText;
+    $('#sub-count').textContent = parsedSubs.length + ' câu phụ đề';
+    $('#result-card').classList.remove('hidden');
+
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+    setStatus(`✅ Xong trong ${elapsed} giây! (${parsedSubs.length} câu phụ đề)`, 'ok');
+  } catch (err) {
+    console.error(err);
+    setStatus('❌ Lỗi: ' + err.message + ' — Hãy chắc chắn bạn mở file bằng ứng dụng Chrome (không phải HTML Viewer).', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('#btn-dl-srt').onclick = () => {
+  const content = $('#srt-output').value;
+  if (!content.trim()) return;
+  const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  const baseName = currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'subtitles';
+  a.href = URL.createObjectURL(blob);
+  a.download = baseName + '.srt';
+  a.click();
+};
+
+$('#btn-copy-srt').onclick = () => {
+  const el = $('#srt-output');
+  el.select();
+  navigator.clipboard?.writeText(el.value).catch(() => document.execCommand('copy'));
+  setStatus('📋 Đã copy toàn bộ SRT!', 'ok');
+};
+
+$('#btn-copy-times').onclick = () => {
+  if (!parsedSubs.length) return;
+  const times = parsedSubs.map(s => formatShortTime(s.start)).join('\n');
+  navigator.clipboard?.writeText(times).catch(() => {});
+  setStatus(`⏱ Đã copy ${parsedSubs.length} mốc thời gian!`, 'ok');
+};
+</script>
+</body>
+</html>
